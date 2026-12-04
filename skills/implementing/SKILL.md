@@ -35,7 +35,9 @@ main, which can be stale.
 
 1. **Preflight.** Find the batch plan (see Artifact location): the path the
    user or `swandev:batching` gave, else the plan in `<root>/batches/` that
-   has a `pending` batch — ask if several do. Its `Spec:` line names the spec.
+   has a `pending` batch — ask if several do. If there is none, STOP: say
+   that no approved batch plan exists and point to `swandev:batching`. The
+   plan's `Spec:` line names the spec.
    Identify the target batch (the first `pending` one unless the user named
    one). Confirm the previous batch is `merged` — if its PR is still open,
    STOP and ask the user; never build on an unmerged batch. If the target is
