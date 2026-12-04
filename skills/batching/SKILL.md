@@ -49,9 +49,23 @@ No waves, no parallel tasks, no cross-batch file bookkeeping.
   writing the full plan detail if the split is contentious; always get explicit
   approval of the final plan.
 
+## Artifact location
+
+`<root>` is `$SWANDEV_ARTIFACTS` if set, else the directory a user or project
+instruction (CLAUDE.md, AGENTS.md) names for swandev artifacts, else
+`~/.claude/swandev/<repo>/`. `<repo>` is the main checkout's directory name —
+`basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`
+gives the same name from every worktree. Specs, batch plans and review runs are
+local files under `<root>`: never write them into the project repo, and never
+commit, push or open a PR for them.
+
+**Find the spec:** the path `swandev:specifying` or the user gave, else the
+`Status: APPROVED` spec in `<root>/specs/` that matches the topic. If several
+match, ask; if none does, defer to `swandev:specifying`.
+
 ## Save and hand off
 
-Work in the feature worktree (never main). Save to
-`docs/batches/YYYY-MM-DD-<topic>-batches.md`, commit. After user approval,
-invoke `swandev:implementing` for the first pending batch. That is the ONLY
-skill you invoke next.
+Save to `<root>/batches/YYYY-MM-DD-<topic>-batches.md`, with a first line
+`Spec: <spec path>`. It is a local file: no worktree, no commit, no PR. After
+user approval, invoke `swandev:implementing` for the first pending batch with
+the plan's path. That is the ONLY skill you invoke next.

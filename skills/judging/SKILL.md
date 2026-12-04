@@ -14,8 +14,13 @@ interactivity.
 
 ## Inputs
 
-- One or more findings file paths (usually a `.reviews/<run-id>/` directory of
-  `<lens>.findings.md` files) and the diff scope they reviewed.
+- One or more findings file paths (usually a `<root>/reviews/<run-id>/`
+  directory of `<lens>.findings.md` files) and the diff scope they reviewed.
+  `<root>` is `$SWANDEV_ARTIFACTS` if set, else the directory a user or project
+  instruction (CLAUDE.md, AGENTS.md) names for swandev artifacts, else
+  `~/.claude/swandev/<repo>/` (`<repo>`: the main checkout's directory name).
+  With no path given, use the newest run there; older runs can be in a
+  repo-local `.reviews/`. The verdict file is local too: never commit it.
 - If tribunal reported missing lenses (dead prosecutor), note the coverage gap in
   the verdict and in your summary to the user.
 

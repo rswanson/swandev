@@ -13,9 +13,14 @@ fixes. You do the scoping and fan-out; `swandev:prosecuting` does the attacking;
 
 - Establish the diff (`git diff main...HEAD`, a PR, or the working tree) and any
   requirements context (spec, task description) worth passing to reviewers.
-- Create the run directory `.reviews/<YYYY-MM-DD-HHMMSS>-<short-desc>/` at the
-  target repo root. Ensure `.reviews/` is gitignored (add it if missing;
-  `git rm --cached -r .reviews` if it was ever tracked).
+- Create the run directory `<root>/reviews/<YYYY-MM-DD-HHMMSS>-<short-desc>/`
+  and pass its absolute path to every agent. `<root>` is `$SWANDEV_ARTIFACTS`
+  if set, else the directory a user or project instruction (CLAUDE.md,
+  AGENTS.md) names for swandev artifacts, else `~/.claude/swandev/<repo>/`,
+  where `<repo>` is the main checkout's directory name
+  (`basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`).
+  Review runs are local files: never write them into the project repo, never
+  commit them, and do not touch its `.gitignore` for them.
 
 ## 2. Select lenses
 

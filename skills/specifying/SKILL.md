@@ -41,17 +41,28 @@ Extract maximum user input; assume nothing you can ask instead.
    An entry resolves ONLY when the user answers it or explicitly confirms the
    proposed default (record which). Sweep the ledger with AskUserQuestion as
    entries accumulate; resolved entries move to a Decision Log section.
-6. **Write the spec** to `docs/specs/YYYY-MM-DD-<topic>-spec.md`. Create a git
-   worktree FIRST (never edit on main — confirm with `git worktree list` and
-   `git branch --show-current`). Commit as DRAFT.
+6. **Write the spec** to `<root>/specs/YYYY-MM-DD-<topic>-spec.md` (see
+   Artifact location) with `Status: DRAFT`. It is a local file: no worktree,
+   no commit, no PR.
 7. **Self-review** — scan for placeholders, contradictions, scope creep, and
    any "probably/presumably/assume" language that escaped the ledger. Fix
    inline.
 8. **Approval gate** — present the spec. If any ledger entry is OPEN, the only
    valid outcomes are answers to those entries; do not accept approval over an
-   open entry. Make requested changes and re-review.
-9. **Hand off** — invoke `swandev:batching`. That is the ONLY skill you invoke
-   next.
+   open entry. Make requested changes and re-review. On approval, set
+   `Status: APPROVED` in the file.
+9. **Hand off** — invoke `swandev:batching` with the spec's path. That is the
+   ONLY skill you invoke next.
+
+## Artifact location
+
+`<root>` is `$SWANDEV_ARTIFACTS` if set, else the directory a user or project
+instruction (CLAUDE.md, AGENTS.md) names for swandev artifacts, else
+`~/.claude/swandev/<repo>/`. `<repo>` is the main checkout's directory name —
+`basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`
+gives the same name from every worktree. Specs, batch plans and review runs are
+local files under `<root>`: never write them into the project repo, and never
+commit, push or open a PR for them.
 
 ## Spec document skeleton
 

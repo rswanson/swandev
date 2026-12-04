@@ -23,12 +23,16 @@ subagents** via the Agent tool:
 
 ## Per-batch loop
 
-1. **Preflight.** Read the batch plan; identify the target batch (the first
-   `pending` one unless the user named one). Confirm the previous batch is
+1. **Preflight.** Find the batch plan (see Artifact location): the path the
+   user or `swandev:batching` gave, else the plan in `<root>/batches/` that
+   has a `pending` batch — ask if several do. Its `Spec:` line names the spec.
+   Identify the target batch (the first `pending` one unless the user named
+   one). Confirm the previous batch is
    `merged` — if its PR is still open, STOP and ask the user; never build on an
    unmerged batch. Update main, create a fresh worktree + branch for this batch
    (`git worktree add ../<repo>-worktrees/<batch-id> -b feat/<batch-id>` from
-   updated main). Mark the batch `in-progress` in the batch doc.
+   updated main) — code changes always happen in a worktree. Mark the batch
+   `in-progress` with an edit of the local plan file.
 2. **Dispatch the implementer** (Opus, fresh):
 
    ```text
@@ -91,10 +95,21 @@ subagents** via the Agent tool:
 6. **Ship.** Run the full local checks yourself (formatter, linter, tests —
    stack-appropriate, e.g. `cargo fmt --check && cargo clippy && cargo test`).
    Push. Open the PR with the batch's outcome + acceptance criteria in the
-   body. Watch CI to green (`gh pr checks --watch`). Update the batch doc
-   status, hand the user the PR link, and STOP. The user merges.
-7. **Next invocation's preflight** marks the batch `merged` and proceeds to the
-   next pending batch.
+   body. Watch CI to green (`gh pr checks --watch`). Add the PR link to the
+   batch entry in the local plan file, hand the user the PR link, and STOP.
+   The user merges.
+7. **Next invocation's preflight** marks the batch `merged` in the local plan
+   file and proceeds to the next pending batch.
+
+## Artifact location
+
+`<root>` is `$SWANDEV_ARTIFACTS` if set, else the directory a user or project
+instruction (CLAUDE.md, AGENTS.md) names for swandev artifacts, else
+`~/.claude/swandev/<repo>/`. `<repo>` is the main checkout's directory name —
+`basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`
+gives the same name from every worktree. Specs, batch plans and review runs are
+local files under `<root>`: never write them into the project repo, and never
+commit, push or open a PR for them. The batch PR contains code only.
 
 ## Failure routing
 
@@ -109,6 +124,7 @@ subagents** via the Agent tool:
 - One invocation, one batch. Never start batch N+1 in the same run, even if
   the user pre-approved the plan — merged main is the required starting state.
 - Never merge the PR yourself.
+- Never commit the spec, the batch plan or review files, or add them to a PR.
 - Never skip the reviewer, even for tiny batches.
 - Never open the PR without the simplify pass (step 5) having run and its
   fallout being re-reviewed clean.

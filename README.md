@@ -40,6 +40,24 @@ no feature flags). `implementing` takes exactly one batch per invocation to a
 merge-ready PR and stops — you merge, then the next invocation picks up the
 next batch. `debugging` is invoked any time an unexpected defect appears.
 
+**Artifacts stay local.** Specs, batch plans and review runs are planning
+files, not project files: no skill commits them, pushes them or puts them in a
+PR, and none needs a worktree to hold them (code changes still happen in a
+worktree). All skills share one location:
+
+```
+<root>/specs/YYYY-MM-DD-<topic>-spec.md          written by specifying
+<root>/batches/YYYY-MM-DD-<topic>-batches.md     written by batching, status kept by implementing
+<root>/reviews/<YYYY-MM-DD-HHMMSS>-<desc>/       findings and verdict from tribunal/prosecuting/judging
+```
+
+`<root>` is `$SWANDEV_ARTIFACTS` if set, else a directory that a user or
+project instruction (CLAUDE.md, AGENTS.md) names for swandev artifacts, else
+`~/.claude/swandev/<repo>/`. `<repo>` is the directory name of the main
+checkout, so every worktree of a repo shares one root. Each skill finds the
+previous skill's file there: `batching` finds the approved spec, and
+`implementing` finds the batch plan, whose `Spec:` line names the spec.
+
 **Model tiering:** `specifying`, `batching`, and all orchestration run on the
 session model (Opus/Fable). All code inside `implementing` is written by fresh
 subagents — an Opus implementer, then a fresh-context Opus reviewer that sees
@@ -59,15 +77,15 @@ review gate (which is never replaced by this):
 
 ```
 tribunal ─→ N× prosecuting (parallel, one lens each) ─→ judging
-             writes .reviews/<run>/<lens>.findings.md      │
+             writes <root>/reviews/<run>/<lens>.findings.md│
                                        verify → user gate → Sonnet fixers
 ```
 
 Cost tiering: correctness and security lenses run on Opus; performance and
 test-adequacy lenses run on Sonnet (parallel, so no wall-clock cost); taste
 lenses (architecture, API ergonomics, merge-worthiness) and the judge run on
-the session model. Artifacts land in a gitignored `.reviews/`
-directory. The merge-worthiness prosecutor argues the diff shouldn't merge at
+the session model. Artifacts land in `<root>/reviews/`, outside the
+project repo. The merge-worthiness prosecutor argues the diff shouldn't merge at
 all; a sustained motion reaches the user before any per-finding fixes.
 
 ## Install
