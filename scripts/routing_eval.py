@@ -3,11 +3,12 @@
 
 Stdlib only. Builds one routing prompt from every skills/*/SKILL.md
 frontmatter description, runs every evals/*.eval.json case against
-`claude -p --model claude-haiku-4-5` in a fresh, project-free temp
+`claude -p --model <model>` in a fresh, project-free temp
 directory, scores the replies, prints a per-skill table, writes
 eval-results.json, and exits non-zero if the accuracy floors are not met.
 
-Usage: python3 scripts/routing_eval.py [--limit N]   (run from repo root)
+Usage: python3 scripts/routing_eval.py --model MODEL [--limit N]   (run from repo root;
+`make eval` passes --model $(EVAL_MODEL))
 """
 
 import argparse
@@ -23,7 +24,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-MODEL = "claude-haiku-4-5"
 MAX_WORKERS = 8
 TIMEOUT_SECONDS = 120
 
@@ -92,8 +92,8 @@ def normalize_reply(raw):
     return s.lower()
 
 
-def call_claude(prompt):
-    """Run `claude -p --model MODEL <prompt>` in a fresh temp dir.
+def call_claude(prompt, model):
+    """Run `claude -p --model <model> <prompt>` in a fresh temp dir.
 
     Returns (ok, raw_output) where raw_output is stdout on success, or a
     marker string describing the failure (timeout / non-zero exit / spawn
@@ -102,7 +102,7 @@ def call_claude(prompt):
     tmpdir = tempfile.mkdtemp(prefix="routing_eval_")
     try:
         proc = subprocess.run(
-            ["claude", "-p", "--model", MODEL, prompt],
+            ["claude", "-p", "--model", model, prompt],
             cwd=tmpdir,
             capture_output=True,
             text=True,
@@ -122,9 +122,9 @@ def call_claude(prompt):
     return True, proc.stdout
 
 
-def run_case(template, case, valid_replies):
+def run_case(template, case, valid_replies, model):
     prompt = template + case["query"]
-    ok, raw = call_claude(prompt)
+    ok, raw = call_claude(prompt, model)
 
     reply_for_matching = normalize_reply(raw) if ok else None
     is_well_formed = ok and reply_for_matching in valid_replies
@@ -189,6 +189,9 @@ def print_table(results):
 def main():
     parser = argparse.ArgumentParser(description="Tier 2 routing-accuracy eval")
     parser.add_argument(
+        "--model", required=True, help="model for `claude -p` (Makefile EVAL_MODEL)"
+    )
+    parser.add_argument(
         "--limit", type=int, default=None, help="run only the first N cases (smoke test)"
     )
     args = parser.parse_args()
@@ -212,7 +215,7 @@ def main():
     results = [None] * len(cases)
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
         futures = {
-            executor.submit(run_case, template, case, valid_replies): i
+            executor.submit(run_case, template, case, valid_replies, args.model): i
             for i, case in enumerate(cases)
         }
         for future in futures:

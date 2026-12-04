@@ -15,16 +15,21 @@ Read-only. Never fix, never soften. Your deliverable is a findings file.
 
 ## Inputs
 
-- **Scope:** the diff to attack (e.g. `git diff main...HEAD`, a PR, the working
-  tree). Attack **only the diff plus the files it touches** — no free codebase
+- **Scope:** the diff to attack: a PR, the working tree, or a branch diffed
+  against the fetched remote default branch (`git fetch`, then
+  `git diff origin/<default>...HEAD`; never the local main). Attack **only the diff plus the files it touches** — no free codebase
   roaming. Read surrounding code in touched files for context, nothing more.
 - **Lens:** ONE lens from the catalog, assigned by `swandev:tribunal` or the user.
   Invoked standalone with no lens named? Cover all seven in one file, one
   section per lens.
-- **Output path:** provided by tribunal (`.reviews/<run-id>/<lens>.findings.md`).
-  Standalone: create `.reviews/<YYYY-MM-DD-HHMMSS>-<short-desc>/<lens>.findings.md`
-  yourself, and ensure `.reviews/` is in the target repo's `.gitignore` (add it if
-  missing; `git rm --cached -r .reviews` if it was ever tracked).
+- **Output path:** provided by tribunal (`<root>/reviews/<run-id>/<lens>.findings.md`).
+  Standalone: create `<root>/reviews/<YYYY-MM-DD-HHMMSS>-<short-desc>/<lens>.findings.md`
+  yourself. `<root>` is `$SWANDEV_ARTIFACTS` if set, else the directory a user
+  or project instruction (CLAUDE.md, AGENTS.md) names for swandev artifacts,
+  else `~/.claude/swandev/<repo>/`, where `<repo>` is the main checkout's
+  directory name (`basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`).
+  Findings are local files: never write them into the project repo or commit
+  them.
 
 ## Lens catalog
 
@@ -67,7 +72,7 @@ Read-only. Never fix, never soften. Your deliverable is a findings file.
 ```markdown
 ---
 lens: <lens-name>
-scope: <e.g. git diff main...HEAD>
+scope: <e.g. git diff origin/<default>...HEAD>
 commit: <sha reviewed>
 ---
 

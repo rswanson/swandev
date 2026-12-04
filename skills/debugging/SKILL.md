@@ -11,11 +11,12 @@ NO FIXES WITHOUT ROOT-CAUSE INVESTIGATION FIRST. A symptom fix is a failure. Thi
 
 ## Phase 1 — Investigate (before ANY fix)
 
-1. **Read the error fully** — stack trace, line numbers, file paths, error codes. The message often contains the answer.
-2. **Reproduce consistently** — exact steps; does it happen every time? If not reproducible, gather more data — do not guess.
-3. **Check recent changes** — `git diff`, recent commits, new deps, config/env differences.
-4. **Identify the responsible component first** — for auth/RPC/networking, trace the request path explicitly before assuming which service is at fault. Read configs for ALL related components (prod + dev, both sides of a boundary) before forming a diagnosis.
-5. **Instrument multi-component boundaries** — log what data enters and exits each component to localize where reality diverges from expectation.
+1. **Confirm what is running** — check that the deployed image tag, binary or commit matches the code you read before you assume a code defect. A stale deployment is not a code bug.
+2. **Read the error fully** — stack trace, line numbers, file paths, error codes. The message often contains the answer.
+3. **Reproduce consistently** — exact steps; does it happen every time? If not reproducible, gather more data — do not guess.
+4. **Check recent changes** — `git diff`, recent commits, new deps, config/env differences.
+5. **Identify the responsible component first** — for auth/RPC/networking, trace the request path explicitly before assuming which service is at fault. Read configs for ALL related components (prod + dev, both sides of a boundary) before forming a diagnosis.
+6. **Instrument multi-component boundaries** — log what data enters and exits each component to localize where reality diverges from expectation.
 
 State a hypothesis grounded in evidence before touching code.
 

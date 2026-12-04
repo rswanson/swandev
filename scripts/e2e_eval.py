@@ -2,7 +2,7 @@
 """Tier 3 behavioral e2e eval for the swandev plugin repo.
 
 Stdlib only. Runs every scenario in scripts/e2e/scenarios.json as
-`claude -p <prompt> --plugin-dir <repo root> --model claude-haiku-4-5
+`claude -p <prompt> --plugin-dir <repo root> --model <model>
 --output-format stream-json --verbose --max-turns 10 --allowedTools
 "Skill,Read,Glob,Grep,Bash(git *)"` in a fresh, git-inited temp dir,
 MAX_WORKERS at a time, parses the emitted stream-json event log, and
@@ -21,9 +21,11 @@ scenario as informational context, not asserted on.
 Prints PASS/FAIL per scenario with evidence on failure and exits non-zero
 if any scenario fails.
 
-Usage: python3 scripts/e2e_eval.py   (run from repo root)
+Usage: python3 scripts/e2e_eval.py --model MODEL   (run from repo root;
+`make e2e` passes --model $(EVAL_MODEL))
 """
 
+import argparse
 import json
 import os
 import re
@@ -37,7 +39,6 @@ from concurrent.futures import ThreadPoolExecutor
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENARIOS_PATH = os.path.join(REPO_ROOT, "scripts", "e2e", "scenarios.json")
 
-MODEL = "claude-haiku-4-5"
 MAX_TURNS = 10
 MAX_WORKERS = 3
 TIMEOUT_SECONDS = 300
@@ -49,7 +50,7 @@ def load_scenarios():
         return json.load(f)
 
 
-def run_scenario_cli(prompt):
+def run_scenario_cli(prompt, model):
     """Run the claude CLI for one scenario in a fresh, git-inited temp dir.
 
     Returns (ok, stdout_text, crash_evidence). ok is False on git-init
@@ -81,7 +82,7 @@ def run_scenario_cli(prompt):
                     "--plugin-dir",
                     REPO_ROOT,
                     "--model",
-                    MODEL,
+                    model,
                     "--output-format",
                     "stream-json",
                     "--verbose",
@@ -188,9 +189,9 @@ def evaluate_scenario(scenario, tool_calls, final_text):
     return passed, evidence, invoked_skills
 
 
-def run_scenario(scenario):
+def run_scenario(scenario, model):
     start = time.monotonic()
-    ok, stdout_text, crash_evidence = run_scenario_cli(scenario["prompt"])
+    ok, stdout_text, crash_evidence = run_scenario_cli(scenario["prompt"], model)
     if not ok:
         duration = time.monotonic() - start
         return {
@@ -217,6 +218,12 @@ def run_scenario(scenario):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Tier 3 behavioral e2e eval")
+    parser.add_argument(
+        "--model", required=True, help="model for `claude -p` (Makefile EVAL_MODEL)"
+    )
+    args = parser.parse_args()
+
     scenarios = load_scenarios()
     if not scenarios:
         print("e2e_eval: no scenarios found in scripts/e2e/scenarios.json", file=sys.stderr)
@@ -225,7 +232,7 @@ def main():
     overall_start = time.monotonic()
     results = [None] * len(scenarios)
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-        futures = {executor.submit(run_scenario, s): i for i, s in enumerate(scenarios)}
+        futures = {executor.submit(run_scenario, s, args.model): i for i, s in enumerate(scenarios)}
         for future in futures:
             i = futures[future]
             results[i] = future.result()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic structural lint for the swandev plugin repo.
 
-Stdlib only. Runs six independent checks, always runs all of them (does not
+Stdlib only. Runs seven independent checks, always runs all of them (does not
 stop at the first failure), and exits non-zero if any check fails.
 
 Usage: python3 scripts/lint.py   (run from repo root)
@@ -24,6 +24,19 @@ FRONTMATTER_RE = re.compile(
 )
 
 SWANDEV_REF_RE = re.compile(r"swandev:([a-z-]+)")
+
+# Repo-local artifact paths that skills must not name: specs, batch plans and
+# review runs live under <root> (see README "Artifacts stay local").
+REPO_LOCAL_ARTIFACT_RE = re.compile(r"docs/(?:specs|batches|plans)\b|(?<![\w/])\.reviews/")
+
+# (path, exact text on the line) pairs that may name a repo-local artifact
+# path. Each one only READS a legacy location, or quotes the user's words for
+# routing; none tells a skill to write there. An entry that no longer matches
+# a line fails the check, so the list cannot go stale.
+REPO_LOCAL_ARTIFACT_ALLOWLIST = [
+    ("skills/judging/SKILL.md", '"score the findings in .reviews/ and fix the good ones"'),
+    ("skills/judging/SKILL.md", "older runs can be in a repo-local `.reviews/`"),
+]
 
 
 def rel(path):
@@ -309,6 +322,54 @@ def check_context_footprint():
     return ok, messages
 
 
+def check_repo_local_artifacts():
+    """(g) no skills/**/*.md line names docs/specs, docs/batches, docs/plans
+    or a repo-local .reviews/, except the lines in
+    REPO_LOCAL_ARTIFACT_ALLOWLIST."""
+    ok = True
+    messages = []
+
+    paths = sorted(glob.glob(os.path.join(REPO_ROOT, "skills", "**", "*.md"), recursive=True))
+    if not paths:
+        return False, ["no skills/**/*.md files found"]
+
+    used = set()
+    for path in paths:
+        p = rel(path)
+        with open(path, encoding="utf-8") as f:
+            lines = f.readlines()
+        for lineno, line in enumerate(lines, start=1):
+            m = REPO_LOCAL_ARTIFACT_RE.search(line)
+            if not m:
+                continue
+            allowed = [
+                entry
+                for entry in REPO_LOCAL_ARTIFACT_ALLOWLIST
+                if entry[0] == p and entry[1] in line
+            ]
+            if allowed:
+                used.update(allowed)
+                continue
+            ok = False
+            messages.append(
+                f"{p}:{lineno}: names repo-local artifact path '{m.group(0)}' "
+                f"(artifacts go under <root>, not the project repo)"
+            )
+
+    for entry in REPO_LOCAL_ARTIFACT_ALLOWLIST:
+        if entry not in used:
+            ok = False
+            messages.append(f"stale allowlist entry, matches no flagged line: {entry[0]}: {entry[1]!r}")
+
+    if ok:
+        messages.append(
+            f"{len(paths)} skill file(s) name no repo-local artifact path "
+            f"({len(used)} allowlisted legacy line(s))"
+        )
+
+    return ok, messages
+
+
 CHECKS = [
     ("(a) JSON validity + eval shape", check_json_and_eval_shape),
     ("(b) SKILL.md frontmatter", check_skill_frontmatter),
@@ -316,6 +377,7 @@ CHECKS = [
     ("(d) dangling swandev: refs", check_dangling_refs),
     ("(e) manifest sync", check_manifest_sync),
     ("(f) context footprint budget", check_context_footprint),
+    ("(g) no repo-local artifact paths", check_repo_local_artifacts),
 ]
 
 
