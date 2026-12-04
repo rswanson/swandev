@@ -15,8 +15,9 @@ Read-only. Never fix, never soften. Your deliverable is a findings file.
 
 ## Inputs
 
-- **Scope:** the diff to attack (e.g. `git diff main...HEAD`, a PR, the working
-  tree). Attack **only the diff plus the files it touches** — no free codebase
+- **Scope:** the diff to attack: a PR, the working tree, or a branch diffed
+  against the fetched remote default branch (`git fetch`, then
+  `git diff origin/<default>...HEAD`; never the local main). Attack **only the diff plus the files it touches** — no free codebase
   roaming. Read surrounding code in touched files for context, nothing more.
 - **Lens:** ONE lens from the catalog, assigned by `swandev:tribunal` or the user.
   Invoked standalone with no lens named? Cover all seven in one file, one
@@ -71,7 +72,7 @@ Read-only. Never fix, never soften. Your deliverable is a findings file.
 ```markdown
 ---
 lens: <lens-name>
-scope: <e.g. git diff main...HEAD>
+scope: <e.g. git diff origin/<default>...HEAD>
 commit: <sha reviewed>
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: judging
-description: Use this to JUDGE adversarial-review findings files (produced by swandev:prosecuting) — dedup them, VERIFY every claim against the actual code, score validity × value, write a verdict file, present accepted findings for USER APPROVAL, then dispatch the approved fixes to Sonnet implementer subagents. Trigger when the user points at findings file(s) ("judge these findings", "which of these findings are real", "score the findings in .reviews/ and fix the good ones"), or when swandev:tribunal hands over a run directory. Do NOT trigger to GENERATE findings (that's swandev:prosecuting for one lens, swandev:tribunal for the full pipeline), or for a normal review of a diff with no findings files involved (that's the fresh-context per-batch review inside swandev:implementing).
+description: Use this to JUDGE adversarial-review findings files (produced by swandev:prosecuting) — dedup them, VERIFY every claim against the actual code, score validity × value, write a verdict file, present accepted findings for USER APPROVAL, then dispatch the approved fixes to fixer subagents. Trigger when the user points at findings file(s) ("judge these findings", "which of these findings are real", "score the findings in .reviews/ and fix the good ones"), or when swandev:tribunal hands over a run directory. Do NOT trigger to GENERATE findings (that's swandev:prosecuting for one lens, swandev:tribunal for the full pipeline), or for a normal review of a diff with no findings files involved (that's the fresh-context per-batch review inside swandev:implementing).
 ---
 
 # Judging
@@ -19,8 +19,9 @@ interactivity.
   `<root>` is `$SWANDEV_ARTIFACTS` if set, else the directory a user or project
   instruction (CLAUDE.md, AGENTS.md) names for swandev artifacts, else
   `~/.claude/swandev/<repo>/` (`<repo>`: the main checkout's directory name).
-  With no path given, use the newest run there; older runs can be in a
-  repo-local `.reviews/`. The verdict file is local too: never commit it.
+  With no path given, use the newest run there. Read-only legacy:
+  older runs can be in a repo-local `.reviews/`; never write there.
+  The verdict file goes in the run directory under `<root>`: never commit it.
 - If tribunal reported missing lenses (dead prosecutor), note the coverage gap in
   the verdict and in your summary to the user.
 
@@ -68,17 +69,20 @@ comes before any per-finding fixes.
 
 ## User gate (hard)
 
-Nothing is dispatched without explicit approval. Use AskUserQuestion (multiSelect)
-listing the accepted findings; the user picks which to fix. "Fix all" and
-"fix none / report only" are always available outcomes.
+Nothing is dispatched without explicit approval. Show the ranked accepted
+findings as text first. Then let the user pick which to fix: AskUserQuestion
+(multiSelect) in pages of at most 4 findings, or a typed selection ("all",
+"none", "F1,F3"). "Fix all" and "fix none / report only" are always available
+outcomes.
 
 ## Dispatch
 
 - Group approved findings by **disjoint file sets** — findings touching the same
   file go in one group.
-- One Sonnet implementer per group: `Agent` tool, `model: sonnet` (each
-  finding is already verified and carries a fix direction — narrow work),
-  `isolation: 'worktree'` whenever more than one group runs in parallel.
+- One fixer per group: `Agent` tool on a cheaper, fast model, set with its
+  `model` parameter (each finding is already verified and carries a fix
+  direction — narrow work), `isolation: 'worktree'` whenever more than one
+  group runs in parallel.
 - Lean fix prompt per group (do NOT invoke swandev:implementing — findings are narrow):
 
 ```text
@@ -87,9 +91,13 @@ Fix the following verified code-review finding(s) in <worktree/branch>.
 <for each finding: the verdict.md block — claim, where, verification note, fix direction>
 
 House rules:
+- Read the repo's CLAUDE.md / AGENTS.md and follow them, including its commit
+  conventions.
 - A bug-class fix gets one focused regression test that would have caught it.
-- Run the project's formatter, linter, and test suite before you finish.
-- One commit per finding, message referencing the finding id.
+- Run the project's documented gate (or its formatter, linter, and tests)
+  before you finish.
+- One commit per finding, in the repo's commit format, with the finding id in
+  the message body.
 - Fix ONLY these findings; no drive-by refactors.
 ```
 
